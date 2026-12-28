@@ -17,6 +17,8 @@ button.on{background:#ffb454;border-color:#ffb454;color:#1a1206}
 #hold{padding:34px 13px;font-size:20px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .off{opacity:.35;pointer-events:none}[hidden]{display:none}
+meter{width:100%;height:14px;display:block}
+#mic label{margin-top:10px;font-size:15px}
 details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
 </style></head><body>
 <p id="state">Nicht verbunden.</p>
@@ -29,7 +31,12 @@ details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
 <label>Tempo <output id="oBpm"></output><input type="range" id="bpm" min="60" max="200"></label>
 <button id="beat">Tempo tippen</button>
 <label>Farben <select id="palette"><option value="-1">Automatisch<option value="0">Glut<option value="1">Acid<option value="2">Neon<option value="3">Eis</select></label>
-<details><summary>Technik</summary>
+<details id="tech"><summary>Technik</summary>
+<div id="mic"><p id="micState"></p>
+<label>Gesamt <output id="m0"></output><meter min="30" max="125"></meter></label>
+<label>Bass <output id="m2"></output><meter min="30" max="125"></meter></label>
+<label>Mitten <output id="m3"></output><meter min="30" max="125"></meter></label>
+<label>Höhen <output id="m4"></output><meter min="30" max="125"></meter></label></div>
 <label>Stromlimit pro Person <output id="oLimit"></output><input type="range" id="limit" min="200" max="3000" step="100"></label>
 <label>LEDs pro Arm <output id="oLeds"></output><input type="range" id="leds" min="1" max="80"></label>
 <label>Farbreihenfolge <select id="order"><option value="0">RGB<option value="1">GRB</select></label>
@@ -108,15 +115,22 @@ $('hold').oncontextmenu=e=>e.preventDefault();
 $('tap').onclick=()=>post('tap');
 let taps=[];$('beat').onpointerdown=()=>{const n=performance.now();if(n-taps.at(-1)>2000)taps=[];taps.push(n);taps=taps.slice(-9);
 if(taps.length>3){const v=Math.round(60000*(taps.length-1)/(n-taps[0]));if(v>=60&&v<=200){$('bpm').value=v;label('bpm',v);set('bpm',v)}}};
+let clipped=null;
+function showMic(s){
+  if(!s.spl)return;
+  for(const i of[0,2,3,4]){const o=$('m'+i);o.textContent=s.spl[i]+' dB';o.nextElementSibling.value=s.spl[i]}
+  const over=clipped!==null&&s.clipped>clipped;clipped=s.clipped;
+  $('micState').textContent=!s.mic?'Mikrofon: kein Signal.':over?'Mikrofon: übersteuert!':'Mikrofon: Lautstärke, etwa in dB.';
+}
 async function poll(){
   if(!viaBluetooth||device?.gatt.connected&&$('connect').hidden)try{
     const s=await link.read();
     for(const id of['brightness','bpm','limit','leds','palette','order'])if(!(Date.now()-busy[id]<1500)){$(id).value=(toSlider[id]||(x=>x))(s[id]);label(id,s[id])}
     if(!(Date.now()-busy.dark<1500)){dark=s.dark;showDark()}
-    usable(true);
+    usable(true);showMic(s);
     $('state').textContent=`Person ${s.person}, ${s.connected?'mit der anderen Einheit verbunden':'andere Einheit nicht in Reichweite'}. ${s.section}${s.pattern?': '+s.pattern:''}. LED-Strom etwa ${s.milliamps} mA.`
   }catch(e){if(!viaBluetooth){usable(false);$('state').textContent='Keine Verbindung zum Gerät.'}}
-  setTimeout(poll,700)
+  setTimeout(poll,$('tech').open?250:700)
 }
 poll();
 $('upload').onclick=()=>{const f=$('file').files[0];if(!f)return;const x=new XMLHttpRequest(),d=new FormData();d.append('firmware',f);
