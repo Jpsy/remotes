@@ -30,6 +30,7 @@ details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
 <button id="tap">Nächstes ruhiges Muster / zurück zur Ruhe</button>
 <label>Tempo ohne Musik <output id="oBpm"></output><input type="range" id="bpm" min="60" max="200"></label>
 <button id="beat">Tempo tippen</button>
+<label>Aufbau und Drop <select id="auto"><option value="1">Automatisch mit der Musik<option value="0">Nur per Geste und Handy</select></label>
 <label>Farben <select id="palette"><option value="-1">Automatisch<option value="0">Glut<option value="1">Acid<option value="2">Neon<option value="3">Eis</select></label>
 <details id="tech"><summary>Technik</summary>
 <div id="mic"><p id="micState"></p><p id="beatState"></p>
@@ -106,7 +107,7 @@ if(viaBluetooth){
 }
 const set=(id,v)=>{busy[id]=Date.now();clearTimeout(set[id]);set[id]=setTimeout(()=>post('set '+id+' '+v),60)};
 for(const id of['brightness','bpm','limit','leds'])$(id).oninput=()=>{const v=(fromSlider[id]||(x=>x))(+$(id).value);label(id,v);set(id,v)};
-for(const id of['palette','order'])$(id).onchange=()=>set(id,$(id).value);
+for(const id of['auto','palette','order'])$(id).onchange=()=>set(id,$(id).value);
 let dark=0;$('dark').onclick=()=>{dark=dark?0:1;showDark();set('dark',dark)};
 const showDark=()=>{$('dark').className=dark?'on':'';$('dark').textContent=dark?'Licht wieder an':'Licht aus'};
 const down=e=>{e.preventDefault();$('hold').className='on';post('hold')},up=()=>{if($('hold').className){$('hold').className='';post('release')}};
@@ -126,7 +127,7 @@ function showMic(s){
 async function poll(){
   if(!viaBluetooth||device?.gatt.connected&&$('connect').hidden)try{
     const s=await link.read();
-    for(const id of['brightness','bpm','limit','leds','palette','order'])if(!(Date.now()-busy[id]<1500)){$(id).value=(toSlider[id]||(x=>x))(s[id]);label(id,s[id])}
+    for(const id of['brightness','bpm','limit','leds','auto','palette','order'])if(s[id]!==undefined&&!(Date.now()-busy[id]<1500)){$(id).value=(toSlider[id]||(x=>x))(s[id]);label(id,s[id])}
     if(!(Date.now()-busy.dark<1500)){dark=s.dark;showDark()}
     usable(true);showMic(s);
     $('state').textContent=`Person ${s.person}, ${s.connected?'mit der anderen Einheit verbunden':'andere Einheit nicht in Reichweite'}. ${s.section}${s.pattern?': '+s.pattern:''}. LED-Strom etwa ${s.milliamps} mA.`
