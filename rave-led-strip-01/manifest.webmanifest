@@ -1,0 +1,6 @@
+{
+  "name": "Rave", "short_name": "Rave", "lang": "de", "start_url": "./", "scope": "./",
+  "display": "standalone", "orientation": "portrait",
+  "background_color": "#0b0b0e", "theme_color": "#0b0b0e",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
