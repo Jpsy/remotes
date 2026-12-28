@@ -32,7 +32,7 @@ details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
 <button id="beat">Tempo tippen</button>
 <label>Farben <select id="palette"><option value="-1">Automatisch<option value="0">Glut<option value="1">Acid<option value="2">Neon<option value="3">Eis</select></label>
 <details id="tech"><summary>Technik</summary>
-<div id="mic"><p id="micState"></p>
+<div id="mic"><p id="micState"></p><p id="beatState"></p>
 <label>Gesamt <output id="m0"></output><meter min="30" max="125"></meter></label>
 <label>Bass <output id="m2"></output><meter min="30" max="125"></meter></label>
 <label>Mitten <output id="m3"></output><meter min="30" max="125"></meter></label>
@@ -119,6 +119,7 @@ let clipped=null;
 function showMic(s){
   if(!s.spl)return;
   for(const i of[0,2,3,4]){const o=$('m'+i);o.textContent=s.spl[i]+' dB';o.nextElementSibling.value=s.spl[i]}
+  if(s.beat)$('beatState').textContent=s.beat[2]?'Beat erkannt: '+s.beat[0].toFixed(1)+' BPM.':'Kein Beat erkannt.';
   const over=clipped!==null&&s.clipped>clipped;clipped=s.clipped;
   $('micState').textContent=!s.mic?'Mikrofon: kein Signal.':over?'Mikrofon: übersteuert!':'Mikrofon: Lautstärke, etwa in dB.';
 }
