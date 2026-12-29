@@ -28,6 +28,13 @@ details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
 <button id="dark">Licht aus</button>
 <button id="hold">Halten: Build-up<br>Loslassen: Drop</button>
 <button id="tap">Nächstes ruhiges Muster / zurück zur Ruhe</button>
+<label>Muster zeigen <select id="play"><option value="">Bitte wählen …</option>
+<optgroup label="Groove"><option value="neck_pulse">Nackenpuls</option><option value="hand_to_hand">Hand zu Hand</option><option value="hat_sparkle">Hi-Hat-Funkeln</option><option value="crossing">Kreuzung</option><option value="wave_across">Welle A → B</option><option value="wave_train">Wellenzug</option><option value="relay">Staffellauf</option><option value="head_on">Zusammenstoß</option><option value="stepping_stones">Trittsteine</option><option value="spark_flight">Funkenflug</option><option value="call_response">Frage und Antwort</option><option value="newtons_cradle">Kugelstoßpendel</option><option value="pinball">Flipper</option><option value="pendulum_wave">Pendelwelle</option><option value="bouncing_balls">Springende Bälle</option><option value="echo">Bandecho</option><option value="drum_machine">Drumcomputer</option><option value="snake">Schlange</option><option value="pacman">Pacman</option></optgroup>
+<optgroup label="Drop"><option value="ping_pong">Ping-Pong</option><option value="color_swap">Farbtausch</option><option value="drop_burst">Drop</option></optgroup>
+<optgroup label="Break"><option value="breathe">Atmen</option><option value="pour_over">Umfüllen</option></optgroup>
+<optgroup label="Ruhe"><option value="neck_ember">Nackenglut</option><option value="ember_exchange">Glut hin und her</option><option value="wrist_ember">Handgelenke</option><option value="wandering_ember">Wandernde Glut</option></optgroup>
+</select></label>
+<button id="again" hidden>Noch einmal in anderer Variante</button>
 <label>Tempo ohne Musik <output id="oBpm"></output><input type="range" id="bpm" min="60" max="200"></label>
 <button id="beat">Tempo tippen</button>
 <label>Aufbau und Drop <select id="auto"><option value="1">Automatisch mit der Musik<option value="0">Nur per Geste und Handy</select></label>
@@ -115,6 +122,9 @@ const down=e=>{e.preventDefault();$('hold').className='on';post('hold')},up=()=>
 $('hold').onpointerdown=down;$('hold').onpointerup=$('hold').onpointercancel=$('hold').onpointerleave=up;
 $('hold').oncontextmenu=e=>e.preventDefault();
 $('tap').onclick=()=>post('tap');
+// Starts on the next beat, runs for 64 beats on both units and ends early with the button above.
+const play=()=>{const id=$('play').value;$('again').hidden=!id;if(id)post('play '+id)};
+$('play').onchange=$('again').onclick=play;
 let taps=[];$('beat').onpointerdown=()=>{const n=performance.now();if(n-taps.at(-1)>2000)taps=[];taps.push(n);taps=taps.slice(-9);
 if(taps.length>3){const v=Math.round(60000*(taps.length-1)/(n-taps[0]));if(v>=60&&v<=200){$('bpm').value=v;label('bpm',v);set('bpm',v)}}};
 let clipped=null;
