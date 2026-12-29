@@ -39,7 +39,8 @@ details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
 <label>Mitten <output id="m3"></output><meter min="30" max="125"></meter></label>
 <label>Höhen <output id="m4"></output><meter min="30" max="125"></meter></label></div>
 <label>Stromlimit pro Person <output id="oLimit"></output><input type="range" id="limit" min="200" max="3000" step="100"></label>
-<label>LEDs pro Arm <output id="oLeds"></output><input type="range" id="leds" min="1" max="80"></label>
+<label>LEDs pro Arm bei A <output id="oLedsA"></output><input type="range" id="ledsA" min="1" max="80"></label>
+<label>LEDs pro Arm bei B <output id="oLedsB"></output><input type="range" id="ledsB" min="1" max="80"></label>
 <label>Farbreihenfolge <select id="order"><option value="0">RGB<option value="1">GRB</select></label>
 <div id="update"><p>Neue Firmware auf dieses Gerät laden (Benutzer „rave“ und das Update-Passwort):</p>
 <input type="file" id="file" accept=".bin"><button id="upload">Aktualisieren</button><p id="progress"></p></div>
@@ -49,7 +50,7 @@ details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
 const $=id=>document.getElementById(id),busy={};
 // Fine steps for low brightness: slider position squared.
 const toSlider={brightness:v=>Math.sqrt(v*100)},fromSlider={brightness:v=>Math.max(1,Math.round(v*v/100))};
-const unit={brightness:' %',bpm:' BPM',limit:' mA',leds:''};
+const unit={brightness:' %',bpm:' BPM',limit:' mA',ledsA:'',ledsB:''};
 const label=(id,v)=>{const o=$('o'+id[0].toUpperCase()+id.slice(1));if(o)o.textContent=v+unit[id]};
 // ---- Transport: served by the unit itself = Wi-Fi, opened from anywhere else = Bluetooth ----
 const viaBluetooth=location.protocol==='https:'||location.hostname==='localhost';
@@ -106,7 +107,7 @@ if(viaBluetooth){
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 const set=(id,v)=>{busy[id]=Date.now();clearTimeout(set[id]);set[id]=setTimeout(()=>post('set '+id+' '+v),60)};
-for(const id of['brightness','bpm','limit','leds'])$(id).oninput=()=>{const v=(fromSlider[id]||(x=>x))(+$(id).value);label(id,v);set(id,v)};
+for(const id of['brightness','bpm','limit','ledsA','ledsB'])$(id).oninput=()=>{const v=(fromSlider[id]||(x=>x))(+$(id).value);label(id,v);set(id,v)};
 for(const id of['auto','palette','order'])$(id).onchange=()=>set(id,$(id).value);
 let dark=0;$('dark').onclick=()=>{dark=dark?0:1;showDark();set('dark',dark)};
 const showDark=()=>{$('dark').className=dark?'on':'';$('dark').textContent=dark?'Licht wieder an':'Licht aus'};
@@ -127,7 +128,7 @@ function showMic(s){
 async function poll(){
   if(!viaBluetooth||device?.gatt.connected&&$('connect').hidden)try{
     const s=await link.read();
-    for(const id of['brightness','bpm','limit','leds','auto','palette','order'])if(s[id]!==undefined&&!(Date.now()-busy[id]<1500)){$(id).value=(toSlider[id]||(x=>x))(s[id]);label(id,s[id])}
+    for(const id of['brightness','bpm','limit','ledsA','ledsB','auto','palette','order'])if(s[id]!==undefined&&!(Date.now()-busy[id]<1500)){$(id).value=(toSlider[id]||(x=>x))(s[id]);label(id,s[id])}
     if(!(Date.now()-busy.dark<1500)){dark=s.dark;showDark()}
     usable(true);showMic(s);
     $('state').textContent=`Person ${s.person}, ${s.connected?'mit der anderen Einheit verbunden':'andere Einheit nicht in Reichweite'}. ${s.section}${s.pattern?': '+s.pattern:''}. LED-Strom etwa ${s.milliamps} mA.`
