@@ -165,9 +165,9 @@ function showInfo(s,i){
   else{
     const loss=lossLately(i);
     row('Funk A ↔ B',s.connected?'verbunden, '+strength(i.rssi):i.silentS<0?`${other} seit dem Start nicht gehört`:`getrennt, ${other} zuletzt vor ${duration(i.silentS)} gehört`,!s.connected);
-    if(s.connected&&loss!==null)row('Verlorene Pakete',Math.round(loss)+' %',loss>=20);
+    if(s.connected&&loss!==null)row('Verlorene Pakete',Math.round(loss)+' %',loss>=(i.wifi?40:20));  // sharing the radio with Wi-Fi costs some
     row('Abbrüche A ↔ B',i.dropouts);
-    if(s.connected&&!s.leading)row('Abweichung vom Takt',Math.abs(s.sync).toFixed(1).replace('.',',')+' ms',Math.abs(s.sync)>=20);
+    if(s.connected&&!s.leading)row('Abweichung vom Takt',Math.abs(s.sync).toFixed(1).replace('.',',')+' ms',s.sync>=20);  // negative: only a late packet
     row('WLAN',i.wifi?`${i.ip}, ${strength(i.wifiRssi)}`:'nicht verbunden (sucht nur beim Einschalten)');
   }
   row('Laufzeit',duration(s.upS));
