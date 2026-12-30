@@ -19,11 +19,15 @@ button.on{background:#ffb454;border-color:#ffb454;color:#1a1206}
 .off{opacity:.35;pointer-events:none}[hidden]{display:none}
 meter{width:100%;height:14px;display:block}
 #mic label{margin-top:10px;font-size:15px}
+#info{margin:0 0 6px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:6px 0 12px;font-size:15px}
+dt{color:#9a98a5}dd{margin:0;text-align:right}dd.warn{color:#ffb454}
 details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
 </style></head><body>
 <p id="state">Nicht verbunden.</p>
 <button id="connect" class="on" hidden>Mit Bluetooth verbinden</button>
 <div id="controls" class="off">
+<details id="info"><summary>Status</summary><dl id="rows"></dl></details>
 <label>Helligkeit <output id="oBrightness"></output><input type="range" id="brightness" min="10" max="100"></label>
 <label>Helligkeit Ruhe, Anteil davon <output id="oCalm"></output><input type="range" id="calm" min="10" max="100" step="5"></label>
 <label>Intensivphasen höchstens <output id="oShare"></output><input type="range" id="share" min="5" max="100"></label>
@@ -65,18 +69,20 @@ const label=(id,v)=>{const o=$('o'+id[0].toUpperCase()+id.slice(1));if(o)o.textC
 const viaBluetooth=location.protocol==='https:'||location.hostname==='localhost';
 const wifi={
   send:c=>fetch('/api/command?c='+encodeURIComponent(c),{method:'POST'}),
-  read:async()=>(await fetch('/api/state')).json()
+  read:async()=>(await fetch('/api/state')).json(),
+  info:async()=>(await fetch('/api/info')).json()
 };
-const SERVICE='7a1e0001-5261-7665-4c45-440000000000',STATE='7a1e0002-5261-7665-4c45-440000000000',COMMAND='7a1e0003-5261-7665-4c45-440000000000';
+const SERVICE='7a1e0001-5261-7665-4c45-440000000000',STATE='7a1e0002-5261-7665-4c45-440000000000',COMMAND='7a1e0003-5261-7665-4c45-440000000000',INFO='7a1e0004-5261-7665-4c45-440000000000';
 // The published page shares its domain with the remotes of other projects.
 const PIN='rave-led-strip-01.pin';
-let device,stateChar,commandChar,chain=Promise.resolve();
+let device,stateChar,commandChar,infoChar,chain=Promise.resolve();
 // The phone allows only one Bluetooth operation at a time.
 const inTurn=f=>{const p=chain.then(f);chain=p.catch(()=>{});return p};
 const bytes=t=>new TextEncoder().encode(t),text=v=>new TextDecoder().decode(v);
 const ble={
   send:c=>inTurn(()=>commandChar.writeValueWithResponse(bytes(c))),
-  read:()=>inTurn(async()=>JSON.parse(text(await stateChar.readValue())))
+  read:()=>inTurn(async()=>JSON.parse(text(await stateChar.readValue()))),
+  info:()=>inTurn(async()=>infoChar?JSON.parse(text(await infoChar.readValue())):null)
 };
 const link=viaBluetooth?ble:wifi;
 const usable=on=>$('controls').className=on?'':'off';
@@ -84,6 +90,7 @@ const post=c=>link.send(c).catch(()=>{});
 async function open(){
   const server=await device.gatt.connect(),service=await server.getPrimaryService(SERVICE);
   stateChar=await service.getCharacteristic(STATE);commandChar=await service.getCharacteristic(COMMAND);
+  infoChar=await service.getCharacteristic(INFO).catch(()=>null);  // older firmware does not have it
   chain=Promise.resolve();
   for(let first=true;;first=false){
     let pin=first&&localStorage[PIN]||prompt('PIN der Einheiten (REMOTE_PIN in secrets.h)');
@@ -137,12 +144,62 @@ function showMic(s){
   const over=clipped!==null&&s.clipped>clipped;clipped=s.clipped;
   $('micState').textContent=!s.mic?'Mikrofon: kein Signal.':over?'Mikrofon: übersteuert!':'Mikrofon: Lautstärke, etwa in dB.';
 }
+// ---- Status ----
+const duration=s=>s<60?s+' s':s<3600?Math.floor(s/60)+' min':Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min';
+const strength=dbm=>(dbm>=-65?'gut':dbm>=-80?'mittel':'schwach')+` (${dbm} dBm)`;
+const RESET={1:'eingeschaltet',2:'eingeschaltet',3:'neu gestartet',4:'Absturz',5:'Absturz',6:'Absturz',7:'Absturz',9:'Unterspannung',11:'über USB neu gestartet'};
+let heard=[];  // packet counters of the last 30 seconds
+function lossLately(i){
+  const now=Date.now();
+  if(heard.length&&i.received<heard.at(-1).received)heard=[];  // the unit was restarted
+  heard=heard.filter(h=>now-h.t<30000);heard.push({t:now,received:i.received,lost:i.lost});
+  const got=i.received-heard[0].received,lost=i.lost-heard[0].lost;
+  return got+lost<20?null:100*lost/(got+lost);
+}
+function showInfo(s,i){
+  const rows=[],row=(name,value,warn)=>rows.push([name,value,warn]);
+  const other=s.person==='A'?'B':'A';
+  row('Diese Seite',`Einheit ${s.person}, über ${viaBluetooth?'Bluetooth':'WLAN'}`);
+  row('Es führt',s.leading?`${s.person} (diese Einheit)`:s.connected?`${other} (die andere Einheit)`:'wird gerade geklärt');
+  if(!i||i.wifi===undefined)row('Mehr','Die Einheit braucht dafür neue Firmware. Ist sie schon neu: Bluetooth am Handy aus- und wieder einschalten.',true);
+  else{
+    const loss=lossLately(i);
+    row('Funk A ↔ B',s.connected?'verbunden, '+strength(i.rssi):i.silentS<0?`${other} seit dem Start nicht gehört`:`getrennt, ${other} zuletzt vor ${duration(i.silentS)} gehört`,!s.connected);
+    if(s.connected&&loss!==null)row('Verlorene Pakete',Math.round(loss)+' %',loss>=20);
+    row('Abbrüche A ↔ B',i.dropouts);
+    if(s.connected&&!s.leading)row('Abweichung vom Takt',Math.abs(s.sync).toFixed(1).replace('.',',')+' ms',Math.abs(s.sync)>=20);
+    row('WLAN',i.wifi?`${i.ip}, ${strength(i.wifiRssi)}`:'nicht verbunden (sucht nur beim Einschalten)');
+  }
+  row('Laufzeit',duration(s.upS));
+  row('Letzter Start',RESET[s.reset]||'unbekannt',s.reset>=4&&s.reset<=9);
+  if(i?.rest>=0){
+    row('Ruhe seit dem Start',i.rest+' %');
+    if(s.upS>=600&&i.restLately>=0)row('Ruhe, letzte 10 min',i.restLately+' %');
+  }
+  if(s.leading)row('Drops gehört',s.drops);
+  row('Takt',`${Math.round(s.clock[0])} BPM, `+(s.leading?s.clock[2]?'folgt der Musik':'ohne Musik':'von '+other));
+  row('Mikrofon',!s.mic?'kein Signal':s.beat[2]?'hört den Beat':'hört keinen Beat',!s.mic);
+  row('LED-Strom',`${s.milliamps} von höchstens ${s.limit} mA`);
+  if(i?.mAh>=0)row('LED-Verbrauch','etwa '+i.mAh+' mAh');
+  const bad=s.badLeft+s.badRight;
+  row('LED-Signal',bad?bad+' fehlerhafte Bilder':'fehlerfrei',bad>s.frames/1000);
+  if(i?.version){
+    row('Chip',i.chipC+' °C',i.chipC>=80);
+    row('Firmware',i.version+(i.recorder?', mit Tonaufnahme':''));
+  }
+  $('rows').replaceChildren(...rows.flatMap(([name,value,warn])=>{
+    const dt=document.createElement('dt'),dd=document.createElement('dd');
+    dt.textContent=name;dd.textContent=value;if(warn)dd.className='warn';return[dt,dd]}));
+}
+let infoRead=0;  // seldom: every answer over the air costs packets between the units
+$('info').ontoggle=()=>infoRead=0;
 async function poll(){
   if(!viaBluetooth||device?.gatt.connected&&$('connect').hidden)try{
     const s=await link.read();
     for(const id of['brightness','calm','share','bpm','limit','ledsA','ledsB','auto','palette','order'])if(s[id]!==undefined&&!(Date.now()-busy[id]<1500)){$(id).value=(toSlider[id]||(x=>x))(s[id]);label(id,s[id])}
     if(!(Date.now()-busy.dark<1500)){dark=s.dark;showDark()}
     usable(true);showMic(s);
+    if($('info').open&&Date.now()-infoRead>2000){infoRead=Date.now();showInfo(s,await link.info().catch(()=>null))}
     $('state').textContent=`Person ${s.person}, ${s.connected?'mit der anderen Einheit verbunden':'andere Einheit nicht in Reichweite'}. ${s.section}${s.pattern?': '+s.pattern:''}. LED-Strom etwa ${s.milliamps} mA.`
   }catch(e){if(!viaBluetooth){usable(false);$('state').textContent='Keine Verbindung zum Gerät.'}}
   setTimeout(poll,$('tech').open?250:700)
