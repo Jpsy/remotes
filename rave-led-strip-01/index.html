@@ -180,7 +180,8 @@ function showInfo(s,i){
   row('Takt',`${Math.round(s.clock[0])} BPM, `+(s.leading?s.clock[2]?'folgt der Musik':'ohne Musik':'von '+other));
   row('Mikrofon',!s.mic?'kein Signal':s.beat[2]?'hört den Beat':'hört keinen Beat',!s.mic);
   row('LED-Strom',`${s.milliamps} von höchstens ${s.limit} mA`);
-  if(i?.mAh>=0)row('LED-Verbrauch','etwa '+i.mAh+' mAh');
+  if(i?.mA)row('Strom mit Board',`etwa ${i.mA} mA`);
+  if(i?.mAh>=0)row(i.mA?'Verbrauch seit dem Start':'LED-Verbrauch','etwa '+i.mAh+' mAh');  // older firmware: LEDs only
   const bad=s.badLeft+s.badRight;
   row('LED-Signal',bad?bad+' fehlerhafte Bilder':'fehlerfrei',bad>s.frames/1000);
   if(i?.version){
