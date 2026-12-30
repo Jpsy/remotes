@@ -45,6 +45,7 @@ details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
 <button id="beat">Tempo tippen</button>
 <label>Aufbau und Drop <select id="auto"><option value="1">Automatisch mit der Musik<option value="0">Nur per Geste und Handy</select></label>
 <label>Farben <select id="palette"><option value="-1">Automatisch<option value="0">Glut<option value="1">Acid<option value="2">Neon<option value="3">Eis</select></label>
+<label id="places" hidden>Aufstellung aus Sicht der Tänzer <select id="mirror"><option value="0">A links, B rechts<option value="1">B links, A rechts</select></label>
 <details id="tech"><summary>Technik</summary>
 <div id="mic"><p id="micState"></p><p id="beatState"></p>
 <label>Gesamt <output id="m0"></output><meter min="30" max="125"></meter></label>
@@ -124,7 +125,7 @@ if(viaBluetooth){
 }
 const set=(id,v)=>{busy[id]=Date.now();clearTimeout(set[id]);set[id]=setTimeout(()=>post('set '+id+' '+v),60)};
 for(const id of['brightness','calm','share','bpm','limit','ledsA','ledsB'])$(id).oninput=()=>{const v=(fromSlider[id]||(x=>x))(+$(id).value);label(id,v);set(id,v)};
-for(const id of['auto','palette','order'])$(id).onchange=()=>set(id,$(id).value);
+for(const id of['auto','palette','order','mirror'])$(id).onchange=()=>set(id,$(id).value);
 let dark=0;$('dark').onclick=()=>{dark=dark?0:1;showDark();set('dark',dark)};
 const showDark=()=>{$('dark').className=dark?'on':'';$('dark').textContent=dark?'Licht wieder an':'Licht aus'};
 const down=e=>{e.preventDefault();$('hold').className='on';post('hold')},up=()=>{if($('hold').className){$('hold').className='';post('release')}};
@@ -197,8 +198,9 @@ $('info').ontoggle=()=>infoRead=0;
 async function poll(){
   if(!viaBluetooth||device?.gatt.connected&&$('connect').hidden)try{
     const s=await link.read();
-    for(const id of['brightness','calm','share','bpm','limit','ledsA','ledsB','auto','palette','order'])if(s[id]!==undefined&&!(Date.now()-busy[id]<1500)){$(id).value=(toSlider[id]||(x=>x))(s[id]);label(id,s[id])}
+    for(const id of['brightness','calm','share','bpm','limit','ledsA','ledsB','auto','palette','order','mirror'])if(s[id]!==undefined&&!(Date.now()-busy[id]<1500)){$(id).value=(toSlider[id]||(x=>x))(s[id]);label(id,s[id])}
     if(!(Date.now()-busy.dark<1500)){dark=s.dark;showDark()}
+    $('places').hidden=s.mirror===undefined;  // older firmware does not have it
     usable(true);showMic(s);
     if($('info').open&&Date.now()-infoRead>2000){infoRead=Date.now();showInfo(s,await link.info().catch(()=>null))}
     $('state').textContent=`Person ${s.person}, ${s.connected?'mit der anderen Einheit verbunden':'andere Einheit nicht in Reichweite'}. ${s.section}${s.pattern?': '+s.pattern:''}. LED-Strom etwa ${s.milliamps} mA.`
