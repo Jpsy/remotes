@@ -14,12 +14,11 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:#ffb454}
 select,button,input[type=file]{width:100%;font:inherit;color:inherit;background:#1d1d24;border:1px solid #33333d;border-radius:10px;padding:13px;margin-top:8px}
 button{user-select:none;-webkit-user-select:none;touch-action:none}
 button.on{background:#ffb454;border-color:#ffb454;color:#1a1206}
-#hold{padding:34px 13px;font-size:20px}
+#hold{margin-top:26px;padding:34px 13px;font-size:20px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .off{opacity:.35;pointer-events:none}[hidden]{display:none}
 meter{width:100%;height:14px;display:block}
 #mic label{margin-top:10px;font-size:15px}
-#info{margin:0 0 6px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:6px 0 12px;font-size:15px}
 dt{color:#9a98a5}dd{margin:0;text-align:right}dd.warn{color:#ffb454}
 details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
@@ -27,11 +26,12 @@ details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
 <p id="state">Nicht verbunden.</p>
 <button id="connect" class="on" hidden>Mit Bluetooth verbinden</button>
 <div id="controls" class="off">
-<details id="info"><summary>Status</summary><dl id="rows"></dl></details>
 <label>Helligkeit <output id="oBrightness"></output><input type="range" id="brightness" min="10" max="100"></label>
 <label>Helligkeit Ruhe, Anteil davon <output id="oCalm"></output><input type="range" id="calm" min="10" max="100" step="5"></label>
 <label>Intensivphasen höchstens <output id="oShare"></output><input type="range" id="share" min="5" max="100"></label>
 <button id="dark">Licht aus</button>
+<label>Farben <select id="palette"><option value="-1">Automatisch<option value="0">Glut<option value="1">Acid<option value="2">Neon<option value="3">Eis</select></label>
+<label id="places" hidden>Aufstellung aus Sicht der Tänzer <select id="mirror"><option value="0">A links, B rechts<option value="1">B links, A rechts</select></label>
 <button id="hold">Halten: Build-up<br>Loslassen: Drop</button>
 <button id="tap">Nächstes ruhiges Muster / zurück zur Ruhe</button>
 <label>Muster zeigen <select id="play"><option value="">Bitte wählen …</option>
@@ -41,11 +41,10 @@ details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
 <optgroup label="Ruhe"><option value="neck_ember">Nackenglut</option><option value="ember_exchange">Glut hin und her</option><option value="wrist_ember">Handgelenke</option><option value="wandering_ember">Wandernde Glut</option></optgroup>
 </select></label>
 <button id="again" hidden>Noch einmal in anderer Variante</button>
+<label>Aufbau und Drop <select id="auto"><option value="1">Automatisch mit der Musik<option value="0">Nur per Geste und Handy</select></label>
 <label>Tempo ohne Musik <output id="oBpm"></output><input type="range" id="bpm" min="60" max="200"></label>
 <button id="beat">Tempo tippen</button>
-<label>Aufbau und Drop <select id="auto"><option value="1">Automatisch mit der Musik<option value="0">Nur per Geste und Handy</select></label>
-<label>Farben <select id="palette"><option value="-1">Automatisch<option value="0">Glut<option value="1">Acid<option value="2">Neon<option value="3">Eis</select></label>
-<label id="places" hidden>Aufstellung aus Sicht der Tänzer <select id="mirror"><option value="0">A links, B rechts<option value="1">B links, A rechts</select></label>
+<details id="info"><summary>Status</summary><dl id="rows"></dl></details>
 <details id="tech"><summary>Technik</summary>
 <div id="mic"><p id="micState"></p><p id="beatState"></p>
 <label>Gesamt <output id="m0"></output><meter min="30" max="125"></meter></label>
