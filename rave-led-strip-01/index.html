@@ -15,6 +15,7 @@ select,button,input[type=file]{width:100%;font:inherit;color:inherit;background:
 button{user-select:none;-webkit-user-select:none;touch-action:none}
 button.on{background:#ffb454;border-color:#ffb454;color:#1a1206}
 #tap,#hold{margin-top:26px}#hold{padding:34px 13px;font-size:20px}
+#places{margin-top:18px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .off{opacity:.35;pointer-events:none}[hidden]{display:none}
 meter{width:100%;height:14px;display:block}
@@ -31,7 +32,7 @@ details{margin-top:26px;color:#c9c8d0}summary{padding:8px 0}
 <label>Intensivphasen höchstens <output id="oShare"></output><input type="range" id="share" min="5" max="100"></label>
 <button id="dark">Licht aus</button>
 <label>Farben <select id="palette"><option value="-1">Automatisch<option value="0">Glut<option value="1">Acid<option value="2">Neon<option value="3">Eis</select></label>
-<label id="places" hidden>Aufstellung aus Sicht der Tänzer <select id="mirror"><option value="0">A links, B rechts<option value="1">B links, A rechts</select></label>
+<div id="places" role="group" aria-labelledby="placesName" hidden><span id="placesName">Aufstellung aus Sicht der Tänzer</span><div class="row"><button value="0">A links, B rechts</button><button value="1">B links, A rechts</button></div></div>
 <button id="tap">Nächstes ruhiges Muster / zurück zur Ruhe</button>
 <button id="hold">Halten: Build-up<br>Loslassen: Drop</button>
 <label>Muster zeigen <select id="play"><option value="">Bitte wählen …</option>
@@ -124,7 +125,10 @@ if(viaBluetooth){
 }
 const set=(id,v)=>{busy[id]=Date.now();clearTimeout(set[id]);set[id]=setTimeout(()=>post('set '+id+' '+v),60)};
 for(const id of['brightness','calm','share','bpm','limit','ledsA','ledsB'])$(id).oninput=()=>{const v=(fromSlider[id]||(x=>x))(+$(id).value);label(id,v);set(id,v)};
-for(const id of['auto','palette','order','mirror'])$(id).onchange=()=>set(id,$(id).value);
+for(const id of['auto','palette','order'])$(id).onchange=()=>set(id,$(id).value);
+const sides=$('places').querySelectorAll('button');
+const showSides=v=>{for(const b of sides){const on=+b.value===+v;b.className=on?'on':'';b.setAttribute('aria-pressed',on)}};
+for(const b of sides)b.onclick=()=>{showSides(b.value);set('mirror',b.value)};
 let dark=0;$('dark').onclick=()=>{dark=dark?0:1;showDark();set('dark',dark)};
 const showDark=()=>{$('dark').className=dark?'on':'';$('dark').textContent=dark?'Licht wieder an':'Licht aus'};
 const down=e=>{e.preventDefault();$('hold').className='on';post('hold')},up=()=>{if($('hold').className){$('hold').className='';post('release')}};
@@ -197,8 +201,9 @@ $('info').ontoggle=()=>infoRead=0;
 async function poll(){
   if(!viaBluetooth||device?.gatt.connected&&$('connect').hidden)try{
     const s=await link.read();
-    for(const id of['brightness','calm','share','bpm','limit','ledsA','ledsB','auto','palette','order','mirror'])if(s[id]!==undefined&&!(Date.now()-busy[id]<1500)){$(id).value=(toSlider[id]||(x=>x))(s[id]);label(id,s[id])}
+    for(const id of['brightness','calm','share','bpm','limit','ledsA','ledsB','auto','palette','order'])if(s[id]!==undefined&&!(Date.now()-busy[id]<1500)){$(id).value=(toSlider[id]||(x=>x))(s[id]);label(id,s[id])}
     if(!(Date.now()-busy.dark<1500)){dark=s.dark;showDark()}
+    if(!(Date.now()-busy.mirror<1500))showSides(s.mirror);
     $('places').hidden=s.mirror===undefined;  // older firmware does not have it
     usable(true);showMic(s);
     if($('info').open&&Date.now()-infoRead>2000){infoRead=Date.now();showInfo(s,await link.info().catch(()=>null))}
